@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Diciembre contigo</title>
+  <meta name="description" content="Una cajita por cada día hasta Nochebuena.">
+  <meta property="og:title" content="Diciembre contigo">
+  <meta property="og:description" content="Una cajita por cada día hasta Nochebuena.">
+  <meta name="theme-color" content="#FDF0F4">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='8' fill='%23F3D3DC'/%3E%3Crect x='62' y='4' width='10' height='92' fill='%23E7A2B8'/%3E%3Crect x='4' y='30' width='92' height='10' fill='%23E7A2B8'/%3E%3Ctext x='32' y='86' font-family='Georgia' font-size='46' text-anchor='middle' fill='%23B8893A'%3E24%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Gochi+Hand&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <!-- Cerradura: pide la contraseña antes de mostrar nada (cerradura.js). Lo de adentro está cifrado en cerrado/ -->
+  <!-- data-abre: hasta esa hora (Colombia) se ve la cuenta regresiva en vez de la contraseña -->
+  <div class="cerradura" id="cerradura" data-abre="2026-12-12T00:00:00-05:00">
+    <div class="cerradura-corazones" aria-hidden="true"></div>
+    <form class="cerradura-caja" id="cerradura-formulario" autocomplete="off">
+      <svg class="cerradura-candado" viewBox="0 0 80 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="cerradura-oro" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FBE7B0" />
+            <stop offset=".45" stop-color="#E2BE6E" />
+            <stop offset="1" stop-color="#B8862F" />
+          </linearGradient>
+          <linearGradient id="cerradura-arco" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#C99A45" />
+            <stop offset=".5" stop-color="#F6DFA4" />
+            <stop offset="1" stop-color="#B8862F" />
+          </linearGradient>
+        </defs>
+        <path class="cerradura-arco" d="M21 48V32a19 19 0 0 1 38 0v16" fill="none" stroke="url(#cerradura-arco)" stroke-width="8" stroke-linecap="round" />
+        <rect x="8" y="44" width="64" height="50" rx="12" fill="url(#cerradura-oro)" stroke="#B8862F" stroke-width="2" />
+        <rect x="13" y="49" width="54" height="40" rx="8" fill="none" stroke="#FFF3D6" stroke-width="1.5" opacity=".7" />
+        <path class="cerradura-latido" d="M40 82C29 74.5 23 68.5 23 61c0-5 3.8-8.6 8.5-8.6 3.6 0 6.6 2 8.5 5.2 1.9-3.2 4.9-5.2 8.5-5.2 4.7 0 8.5 3.6 8.5 8.6 0 7.5-6 13.5-17 21Z" fill="#E8577F" stroke="#B8336A" stroke-width="1.5" />
+        <path d="M29 59.5c.6-2.4 2.4-3.8 4.6-4" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".75" />
+      </svg>
+      <h1 class="cerradura-titulo">Solo para ti</h1>
+      <div class="cuenta" id="cuenta" hidden>
+        <p class="cuenta-texto" id="cuenta-texto">Tu calendario se abre en</p>
+        <div class="cuenta-reloj" role="timer">
+          <span class="cuenta-unidad" hidden><b>0</b><small>días</small></span>
+          <span class="cuenta-unidad"><b>00</b><small>horas</small></span>
+          <span class="cuenta-unidad"><b>00</b><small>min</small></span>
+          <span class="cuenta-unidad"><b>00</b><small>seg</small></span>
+        </div>
+        <p class="cuenta-cuando" id="cuenta-cuando"></p>
+      </div>
+      <p class="cerradura-texto">Escribe la contraseña para abrir tu calendario</p>
+      <div class="cerradura-campo">
+        <input id="cerradura-clave" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Contraseña" aria-label="Contraseña" enterkeyhint="go">
+        <button type="button" class="cerradura-ojo" id="cerradura-ojo" aria-label="Mostrar contraseña" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" /><circle cx="12" cy="12" r="3.2" /><path class="tachado" d="M4 4l16 16" /></svg>
+        </button>
+      </div>
+      <p class="cerradura-aviso" id="cerradura-aviso" role="alert" aria-live="assertive"></p>
+      <button class="boton-chispas cerradura-entrar" id="cerradura-entrar" type="submit">Entrar</button>
+    </form>
+  </div>
+
+  <canvas class="nieve" id="nieve" aria-hidden="true"></canvas>
+  <!-- Luces de colores cálidos colgadas en arco en las esquinas de arriba (las dibuja app.js) -->
+  <div class="luces" id="luces" aria-hidden="true"></div>
+  <canvas class="chispas" id="chispas" aria-hidden="true" popover="manual"></canvas>
+  <!-- Gatito enojado que sale cuando se equivoca en un juego (campo "alEquivocarse" de contenido.js) -->
+  <div class="gato" id="gato" popover="manual" aria-hidden="true">
+    <video id="gato-video" muted playsinline preload="none" disablepictureinpicture></video>
+  </div>
+
+  <p class="aviso-prueba" id="aviso-prueba" hidden>Modo prueba: todas las cajitas están disponibles y nada de lo que abras se guarda.</p>
+
+  <main class="escena">
+    <section class="estuche" aria-labelledby="titulo">
+      <header class="estuche-cabecera">
+        <h1 class="titulo" id="titulo">Diciembre contigo</h1>
+        <p class="estado" id="estado"></p>
+      </header>
+      <div class="bandeja">
+        <div class="compartimentos" id="compartimentos"></div>
+      </div>
+    </section>
+    <p class="progreso" id="progreso" aria-live="polite"></p>
+  </main>
+
+  <button class="boton-musica" id="boton-musica" type="button" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></svg>
+    <span id="texto-musica">Poner música</span>
+  </button>
+
+  <p class="aviso" id="aviso" role="status" aria-live="polite"></p>
+
+  <dialog class="carta" id="carta" aria-labelledby="carta-titulo">
+    <article class="hoja">
+      <button class="cerrar" type="button" id="cerrar" aria-label="Cerrar la cartita">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <p class="fecha" id="carta-fecha"></p>
+      <h2 class="carta-titulo" id="carta-titulo"></h2>
+      <!-- Candado: esconde el mensaje hasta que ponga la clave (campo "candado") -->
+      <div class="juego" id="carta-candado" hidden></div>
+      <!-- Carta en sobre con sello de cera: esconde el mensaje hasta que rompa el sello (campo "sobre") -->
+      <div class="juego" id="carta-sobre" hidden></div>
+      <figure class="polaroid" id="carta-foto" hidden>
+        <img alt="" id="carta-img">
+      </figure>
+      <!-- Varias fotos juntas (campo "fotos") y el botón para repetir el sonido del día (campo "sonido") -->
+      <div class="galeria" id="carta-galeria" hidden></div>
+      <button class="rc-otra boton-oir" id="carta-oir" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2v5.6h3.8l5 4.2V5L7.8 9.2z" fill="currentColor" /><path d="M16 8.6a4.8 4.8 0 0 1 0 6.8M18.6 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+        Oír otra vez
+      </button>
+      <div class="mensaje" id="carta-mensaje"></div>
+      <!-- Vale: un cupón con talón. Lo llena app.js con el campo "vale" de contenido.js -->
+      <div class="vale" id="carta-vale" hidden>
+        <div class="vale-papel">
+          <div class="vale-cuerpo">
+            <p class="vale-encabezado" id="vale-encabezado">Vale por</p>
+            <p class="vale-titulo" id="vale-titulo"></p>
+            <dl class="vale-lineas" id="vale-lineas"></dl>
+          </div>
+          <div class="vale-talon" aria-hidden="true">
+            <svg class="vale-icono" viewBox="0 0 48 48"><use id="vale-icono" href="#icono-corazon" /></svg>
+            <span class="vale-no">N.º</span>
+            <span class="vale-numero" id="vale-numero"></span>
+          </div>
+        </div>
+      </div>
+      <!-- Recuerdos: fotos difuminadas que se revelan una por una (campo "recuerdos") -->
+      <div class="recuerdos" id="carta-recuerdos" hidden></div>
+      <!-- Rompecabezas: la portada en la cartita (campo "rompecabezas") -->
+      <div class="rompecabezas" id="carta-rompecabezas" hidden></div>
+      <!-- Raspa y descubre: una foto tapada con una lámina para raspar (campo "raspa") -->
+      <div class="juego" id="carta-raspa" hidden></div>
+      <!-- Ruleta: gira para escoger (campo "ruleta"); lo que sale queda escrito en el vale -->
+      <div class="juego" id="carta-ruleta" hidden></div>
+      <!-- Atrapa las palomitas: el vale aparece al ganar (campo "palomitas") -->
+      <div class="juego" id="carta-palomitas" hidden></div>
+      <!-- Decora la foto con stickers (campo "stickers") -->
+      <div class="juego" id="carta-stickers" hidden></div>
+      <!-- Constelación: estrellas que se unen formando una letra (campo "constelacion") -->
+      <div class="juego" id="carta-constelacion" hidden></div>
+      <!-- Juegos: parejas de memoria, trivia y arbolito (campos "memoria", "trivia" y "arbolito") -->
+      <div class="juego" id="carta-memoria" hidden></div>
+      <div class="juego" id="carta-trivia" hidden></div>
+      <div class="juego" id="carta-arbolito" hidden></div>
+      <button class="boton-chispas" id="carta-boton" type="button" hidden></button>
+      <a class="enlace" id="carta-enlace" target="_blank" rel="noopener" hidden></a>
+      <p class="firma" id="carta-firma"></p>
+    </article>
+  </dialog>
+
+  <!-- La mesa del rompecabezas, a pantalla completa encima de la cartita -->
+  <dialog class="mesa" id="mesa" aria-labelledby="mesa-titulo">
+    <header class="mesa-barra">
+      <p class="mesa-titulo" id="mesa-titulo">Rompecabezas <span class="mesa-cuenta" id="mesa-cuenta"></span></p>
+      <button class="mesa-pista" id="mesa-pista" type="button" aria-pressed="false">Ver la foto</button>
+      <button class="mesa-cerrar" id="mesa-cerrar" type="button" aria-label="Cerrar el rompecabezas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </header>
+    <div class="mesa-area" id="mesa-area">
+      <div class="mesa-tablero" id="mesa-tablero">
+        <canvas class="mesa-guia" id="mesa-guia" aria-hidden="true"></canvas>
+        <img class="mesa-fantasma" id="mesa-fantasma" alt="">
+        <img class="mesa-final" id="mesa-final" alt="">
+      </div>
+    </div>
+    <div class="mesa-fin" id="mesa-fin" hidden>
+      <p class="mesa-felicidades" id="mesa-felicidades"></p>
+      <button class="boton-chispas" id="mesa-volver" type="button">Volver a la cartita</button>
+    </div>
+  </dialog>
+
+  <!-- Lámina dorada que comparten todos los dibujos de los cajones -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="oro" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="110" y2="72" spreadMethod="reflect">
+        <stop offset="0" stop-color="#8A5E22" />
+        <stop offset=".3" stop-color="#BF9244" />
+        <stop offset=".5" stop-color="#D4B066" />
+        <stop offset=".7" stop-color="#AE7F36" />
+        <stop offset="1" stop-color="#86591F" />
+      </linearGradient>
+
+      <!-- Dorado de los dibujos de los vales: oscuro para los trazos y claro para rellenar -->
+      <linearGradient id="oro-vale" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#7E5418" />
+        <stop offset=".45" stop-color="#B5893B" />
+        <stop offset=".6" stop-color="#C9A257" />
+        <stop offset="1" stop-color="#7A5018" />
+      </linearGradient>
+      <linearGradient id="oro-claro" x1="0" y1="0" x2=".7" y2="1">
+        <stop offset="0" stop-color="#FFF6E2" />
+        <stop offset=".55" stop-color="#F3DDAE" />
+        <stop offset="1" stop-color="#E2C07E" />
+      </linearGradient>
+
+      <!-- Masaje: piedras calientes apiladas, una ramita y un destello -->
+      <symbol id="icono-masaje" viewBox="0 0 48 48">
+        <g stroke="url(#oro-vale)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+          <ellipse cx="23" cy="38.6" rx="14.2" ry="5" fill="url(#oro-claro)" />
+          <ellipse cx="21.8" cy="30.4" rx="10.6" ry="4.2" fill="url(#oro-claro)" />
+          <ellipse cx="23.2" cy="23.2" rx="7.2" ry="3.4" fill="url(#oro-claro)" />
+          <g fill="none" stroke-width="1" opacity=".75">
+            <path d="M13.6 37.4c2.2-1.2 5-1.8 8-1.9" />
+            <path d="M15 29.5c1.6-.9 3.6-1.4 5.8-1.5" />
+            <path d="M18.6 22.6c1-.6 2.2-.9 3.6-1" />
+          </g>
+          <path d="M33.4 27.5c1-5.6 3.1-10.4 6.4-14.6" fill="none" />
+          <path d="M35.6 19.4c-3.4-.2-5.4-2.2-5.9-5.6 3.3.2 5.4 2.3 5.9 5.6z" fill="url(#oro-claro)" />
+          <path d="M37.9 15.2c.1-3.4 2-5.5 5.3-6.1-.1 3.4-2 5.5-5.3 6.1z" fill="url(#oro-claro)" />
+          <path d="M34.4 23.6c2.9-1.7 5.6-1.5 7.9.7-2.8 1.8-5.6 1.6-7.9-.7z" fill="url(#oro-claro)" />
+        </g>
+        <path d="M11 6.5l1.1 3.6 3.6 1.1-3.6 1.1L11 15.9l-1.1-3.6-3.6-1.1 3.6-1.1z" fill="url(#oro-vale)" />
+        <circle cx="6.5" cy="21" r="1.1" fill="url(#oro-vale)" />
+      </symbol>
+
+      <!-- Palomitas: balde de cine con rayas y crispetas saliendo -->
+      <symbol id="icono-palomitas" viewBox="0 0 48 48">
+        <g stroke="url(#oro-vale)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+          <circle cx="15.5" cy="17" r="4.4" fill="url(#oro-claro)" />
+          <circle cx="22" cy="13.2" r="4.8" fill="url(#oro-claro)" />
+          <circle cx="29" cy="14.4" r="4.6" fill="url(#oro-claro)" />
+          <circle cx="34" cy="18.6" r="4" fill="url(#oro-claro)" />
+          <circle cx="24.6" cy="18.4" r="4.2" fill="url(#oro-claro)" />
+          <path d="M11.5 20.5h25l-3.4 21.2H14.9z" fill="url(#oro-claro)" />
+          <path d="M18.6 20.8l1.1 20.8M24 20.8v20.8M29.4 20.8l-1.1 20.8" fill="none" stroke-width="1.2" />
+        </g>
+        <path d="M40 5.5l1 3.2 3.2 1-3.2 1-1 3.2-1-3.2-3.2-1 3.2-1z" fill="url(#oro-vale)" />
+        <circle cx="7" cy="9" r="1.1" fill="url(#oro-vale)" />
+      </symbol>
+
+      <!-- Corazón: el dibujo de los vales que no escogen otro -->
+      <symbol id="icono-corazon" viewBox="0 0 48 48">
+        <path d="M24 40.5C14.2 33.6 7.5 27.4 7.5 19.4 7.5 14.2 11.4 10.2 16.3 10.2c3.4 0 6.1 1.9 7.7 4.8 1.6-2.9 4.3-4.8 7.7-4.8 4.9 0 8.8 4 8.8 9.2 0 8-6.7 14.2-16.5 21.1z"
+          fill="url(#oro-claro)" stroke="url(#oro-vale)" stroke-width="1.5" stroke-linejoin="round" />
+        <path d="M13 18.5c.4-2.4 2-4 4.3-4.3" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity=".8" />
+        <path d="M39.5 5.5l1 3.2 3.2 1-3.2 1-1 3.2-1-3.2-3.2-1 3.2-1z" fill="url(#oro-vale)" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <audio id="audio" preload="none" loop></audio>
+
+  <!-- La cerradura descifra el contenido con la contraseña y después carga app.js -->
+  <script src="cerradura.js"></script>
+</body>
+</html>

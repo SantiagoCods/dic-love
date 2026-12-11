@@ -1,0 +1,13 @@
+# Foto de referencia del diseño: no hace falta publicarla
+ref-cal.webp
+
+# Video original del gatito (con música): en la página va videos/gato-enojado.mp4, sin música
+videos efectos/
+
+# Lo privado: los mensajes y las fotos se publican cifrados en cerrado/ (node cifrar.mjs).
+# Los originales se quedan solo en este computador.
+contenido.js
+fotos/
+
+# El README cuenta qué trae cada día: no se publica para no dañar las sorpresas
+README.md
