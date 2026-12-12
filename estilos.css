@@ -16,7 +16,9 @@
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+/* Arrastrar el dedo de lado por el fondo (la nieve lo sigue) no debe devolver a la página anterior */
+/* Tocar dos veces seguidas el fondo (ráfagas de nieve, el muñeco) no hace zoom en el iPhone; pellizcar sí */
+html { -webkit-text-size-adjust: 100%; overscroll-behavior-x: none; touch-action: manipulation; }
 
 body {
   margin: 0;
@@ -334,6 +336,143 @@ img { -webkit-user-drag: none; user-select: none; }
 @keyframes vidrio-luz {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
+}
+/* Al tocarlas destellan (app.js): el halo crece desde el centro del bombillito */
+.luces .halo { transform-box: fill-box; transform-origin: center; }
+
+/* ---------- Muñeco de nieve (abajo a la izquierda, detrás del estuche) ---------- */
+
+/* Lo vacío de la escena deja pasar los toques al muñeco y al fondo; el estuche sigue recibiéndolos */
+.escena { pointer-events: none; }
+.escena > * { pointer-events: auto; }
+.muneco {
+  position: fixed;
+  left: max(0.4rem, env(safe-area-inset-left));
+  bottom: max(0.3rem, env(safe-area-inset-bottom));
+  z-index: 1;
+  width: clamp(84px, min(28vw, 32vh), 150px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.muneco:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; border-radius: 10px; }
+.muneco-dibujo { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 50% 94%; }
+.muneco .m-brazo path { fill: none; stroke: #7A4E2D; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.muneco :is(.m-base, .m-medio, .m-cabeza, .m-bufanda, .m-sombrero, .m-monton, .m-ojos, .m-cola, .m-brazo-der, .m-boca) { transform-box: view-box; }
+.muneco :is(.m-base, .m-medio, .m-cabeza, .m-bufanda, .m-sombrero) { opacity: 0; }
+.muneco .m-monton { transform-origin: 60px 161px; transition: transform 0.5s ease; }
+.muneco.p1 .m-monton { transform: scale(0.9, 0.55); }
+/* Paso 1: la bola de abajo crece desde el montoncito */
+.muneco .m-base { transform-origin: 60px 160px; }
+.muneco.p1 .m-base { opacity: 1; animation: m-crece 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes m-crece { from { transform: scale(0.2); } }
+/* Pasos 2 y 3: la bola del medio y la cabeza caen y rebotan; luego la bufanda se enrolla y cae el sombrero */
+.muneco.p2 .m-medio,
+.muneco.p3 .m-cabeza { opacity: 1; animation: m-cae 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+@keyframes m-cae {
+  from { transform: translateY(-90px); opacity: 0; }
+  40% { opacity: 1; }
+}
+.muneco .m-bufanda { transform-origin: 60px 68px; }
+.muneco.p3 .m-bufanda { opacity: 1; animation: m-enrolla 0.5s 0.45s ease-out both; }
+@keyframes m-enrolla { from { transform: scaleX(0); } }
+.muneco .m-sombrero { transform-origin: 60px 22px; }
+.muneco.p3 .m-sombrero { opacity: 1; animation: m-cae-sombrero 0.6s 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+@keyframes m-cae-sombrero {
+  from { transform: translateY(-60px) rotate(-20deg); opacity: 0; }
+  50% { opacity: 1; }
+}
+/* Ya armado: se mece, parpadea, la bufanda ondea y de vez en cuando saluda */
+.muneco.p3 .muneco-dibujo { animation: m-mece 3.6s 1.4s ease-in-out infinite; }
+@keyframes m-mece {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+.muneco .m-ojos { transform-origin: 60px 46px; animation: m-parpadea 4.2s infinite; }
+@keyframes m-parpadea {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+.muneco .m-ojos-risa { opacity: 0; }
+.muneco .m-cola { transform-origin: 70px 70px; animation: m-ondea 1.4s ease-in-out infinite alternate; }
+@keyframes m-ondea {
+  from { transform: rotate(-8deg); }
+  to { transform: rotate(10deg); }
+}
+.muneco .m-brazo-der { transform-origin: 80px 84px; }
+.muneco.saluda .m-brazo-der { animation: m-saluda 0.4s ease-in-out 6 alternate; }
+@keyframes m-saluda { to { transform: rotate(-35deg); } }
+/* Si lo toca: se ríe (se sacude con los ojitos cerrados) o se le vuela el sombrero, que cae al piso y vuelve */
+.muneco.rie .muneco-dibujo { animation: m-rie 0.32s ease-in-out 4; }
+@keyframes m-rie {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.06, 0.93) translateY(3px); }
+}
+.muneco.rie .m-ojos { opacity: 0; }
+.muneco.rie .m-ojos-risa { opacity: 1; }
+.muneco .m-boca { transform-origin: 60px 59px; transition: transform 0.2s ease; }
+.muneco.rie .m-boca { transform: scale(1.2, 1.9); }
+.muneco.p3.sin-sombrero .m-sombrero { animation: m-vuela-sombrero 2.4s ease-in-out both; }
+@keyframes m-vuela-sombrero {
+  0% { transform: none; }
+  18% { transform: translate(10px, -34px) rotate(30deg); }
+  45% { transform: translate(38px, 118px) rotate(100deg); }
+  52% { transform: translate(40px, 112px) rotate(92deg); }
+  58%, 72% { transform: translate(40px, 118px) rotate(96deg); }
+  100% { transform: none; }
+}
+.muneco-pista {
+  position: absolute;
+  left: 4%;
+  bottom: 20%;
+  color: var(--ciruela);
+  font-family: var(--mano);
+  font-size: 1rem;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 #FFFFFF, 0 0 6px #FFFFFF;
+  pointer-events: none;
+  transition: bottom 0.4s ease;
+  animation: m-pista 1.6s ease-in-out infinite;
+}
+.muneco.p1 .muneco-pista { bottom: 46%; }
+.muneco.p2 .muneco-pista { bottom: 66%; }
+@keyframes m-pista { 50% { transform: translateY(-4px); } }
+.muneco-globo {
+  position: absolute;
+  left: 56%;
+  top: -0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.9rem;
+  background: #FFFFFF;
+  color: var(--frambuesa);
+  font-family: var(--mano);
+  font-size: 1.05rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px -4px rgba(110, 42, 72, 0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+.muneco-globo::after {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  bottom: -5px;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: #FFFFFF;
+}
+.muneco-globo.ve { animation: m-globo 1.5s ease both; }
+@keyframes m-globo {
+  0% { opacity: 0; transform: scale(0.5); }
+  15% { opacity: 1; transform: scale(1.06); }
+  25% { transform: scale(1); }
+  80% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px); }
 }
 
 .aviso-prueba {

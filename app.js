@@ -3374,6 +3374,8 @@
   // En cada esquina: una cuerda que cae en dos arcos por arriba y otra que baja en arco por el lado,
   // amarradas con un moñito. Medidas en un dibujo de 400 × 190; la esquina derecha es la misma volteada.
   const COLORES_LUZ = ["#FFC65C", "#FF9A5C", "#FFE3A6", "#FF8172", "#FFB067"];
+  // Al tocar un bombillito va pasando por estos (los cálidos de siempre y unos navideños)
+  const COLORES_FOCO = [...COLORES_LUZ, "#FF7AB8", "#FF5A5A", "#7FD69A"];
   const CUERDAS_LUZ = [
     [[-8, 3], [100, 112], [212, 9]],
     [[212, 9], [312, 66], [410, 1]],
@@ -3383,7 +3385,7 @@
   function dibujarLuces() {
     const caja = $("luces");
     if (!caja) return;
-    const defs = "<defs>" + COLORES_LUZ.map((c, i) =>
+    const defs = "<defs>" + COLORES_FOCO.map((c, i) =>
       `<radialGradient id="halo-luz-${i}"><stop offset="0" stop-color="${c}" stop-opacity=".8" />` +
       `<stop offset=".45" stop-color="${c}" stop-opacity=".3" /><stop offset="1" stop-color="${c}" stop-opacity="0" /></radialGradient>`).join("") + "</defs>";
     let cables = "", focos = "", k = 0;
@@ -3413,7 +3415,7 @@
         const giro = (Math.atan2(ny, nx) * 180) / Math.PI - 90 + (k % 2 ? 11 : -11);
         const c = k % COLORES_LUZ.length;
         focos +=
-          `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${giro.toFixed(1)})" style="--d:-${((k * 0.27) % 2.8).toFixed(2)}s">` +
+          `<g class="foco" data-c="${c}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${giro.toFixed(1)})" style="--d:-${((k * 0.27) % 2.8).toFixed(2)}s">` +
           `<circle class="halo" cx="0" cy="12" r="19" fill="url(#halo-luz-${c})" />` +
           '<rect x="-2.9" y="-1" width="5.8" height="6" rx="1.2" fill="#8A6538" />' +
           `<path class="vidrio" d="M0 4.5C5.2 6 5.9 12.4 5 15.8 4.1 19.2 1.8 20.8 0 20.8-1.8 20.8-4.1 19.2-5 15.8-5.9 12.4-5.2 6 0 4.5Z" fill="${COLORES_LUZ[c]}" />` +
@@ -3438,6 +3440,12 @@
   // Cae siempre: el fondo tiene que verse vivo.
   // Tres planos dan profundidad: lejos, copos pequeños, lentos y tenues; cerca, un poco más grandes y rápidos.
   // Una brisa leve, que cambia despacio, los inclina a ratos hacia un lado.
+  // Además responde al dedo (o al ratón): los copos cercanos se apartan y se dejan llevar por el movimiento.
+  const dedoNieve = { x: 0, y: 0, vx: 0, vy: 0, t: 0, hasta: 0 };
+  // Suelta una ráfaga de copos (y corazoncitos) en un punto de la pantalla; la usan el fondo y el muñeco
+  let rafagaNieve = () => {};
+  // Y un copito que queda en el camino del dedo al arrastrar
+  let rastroNieve = () => {};
   function nevar() {
     const lienzo = $("nieve");
     const ctx = lienzo.getContext("2d");
@@ -3467,6 +3475,54 @@
       return m;
     }
     const NITIDO = molde(false), SUAVE = molde(true);
+    // Corazoncitos de las ráfagas, uno por color, dibujados una sola vez
+    const CORAZONES = ["#E8577F", "#FF8FB1", "#B8336A"].map((color) => {
+      const m = document.createElement("canvas");
+      m.width = m.height = 48;
+      const g = m.getContext("2d");
+      g.fillStyle = color;
+      g.shadowColor = "rgba(110, 42, 72, 0.3)";
+      g.shadowBlur = 4;
+      g.shadowOffsetY = 1;
+      g.translate(24, 25);
+      g.scale(1.6, 1.6);
+      g.beginPath();
+      g.moveTo(0, 9);
+      g.bezierCurveTo(-11, 1, -11, -9, -5.5, -9);
+      g.bezierCurveTo(-2.5, -9, -0.8, -7, 0, -5);
+      g.bezierCurveTo(0.8, -7, 2.5, -9, 5.5, -9);
+      g.bezierCurveTo(11, -9, 11, 1, 0, 9);
+      g.fill();
+      return m;
+    });
+    const extras = [];
+    rastroNieve = (x, y) => {
+      if (extras.length >= 220) return;
+      const ang = azar(0, Math.PI * 2), vel = azar(10, 45);
+      extras.push({
+        x: x + azar(-6, 6), y: y + azar(-6, 6), corazon: false,
+        vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel - 20,
+        r: azar(1.6, 3.4), molde: NITIDO, vida: 0, dur: azar(1.3, 2.1), fase: Math.random() * Math.PI * 2
+      });
+    };
+    rafagaNieve = (x, y, copos = 14, corazones = 4) => {
+      for (let k = 0; k < copos + corazones && extras.length < 220; k++) {
+        const corazon = k >= copos;
+        // Los copos salen para todos lados; los corazoncitos, hacia arriba
+        const ang = corazon ? azar(-Math.PI * 0.85, -Math.PI * 0.15) : azar(0, Math.PI * 2);
+        const vel = corazon ? azar(60, 150) : azar(70, 240);
+        extras.push({
+          x, y, corazon,
+          vx: Math.cos(ang) * vel,
+          vy: Math.sin(ang) * vel - (corazon ? 0 : 60),
+          r: corazon ? azar(6.5, 10.5) : azar(2, 4.6),
+          molde: corazon ? CORAZONES[k % CORAZONES.length] : NITIDO,
+          vida: 0,
+          dur: corazon ? azar(1.7, 2.4) : azar(2.2, 3.2),
+          fase: Math.random() * Math.PI * 2
+        });
+      }
+    };
 
     // Cuatro planos: lejos copos pequeños y lentos; cerca, más grandes y rápidos; y unos pocos copos grandes
     // y difuminados adelante, como desenfocados, que dan profundidad.
@@ -3486,7 +3542,9 @@
       a: azar(pl.a[0], pl.a[1]),
       amp: azar(pl.amp[0], pl.amp[1]),
       giro: azar(0.4, 0.9),
-      fase: Math.random() * Math.PI * 2
+      fase: Math.random() * Math.PI * 2,
+      vx: 0,   // empujón del dedo, que se va apagando
+      vy: 0
     });
 
     function medir() {
@@ -3496,7 +3554,10 @@
       lienzo.width = Math.round(w * dpr);
       lienzo.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const total = Math.min(180, Math.max(60, (w * h) / 6500));
+      // Cuántos copos: según el tamaño de la pantalla, con un 50 % más de lo que tenía al principio,
+      // y nunca menos de 100 (así en el celular siempre caen 100)
+      const ABUNDANCIA = 1.5;
+      const total = Math.min(180 * ABUNDANCIA, Math.max(100, ((w * h) / 6500) * ABUNDANCIA));
       for (const pl of PLANOS) {
         const cantidad = Math.max(2, Math.round(total * pl.parte));
         while (pl.copos.length < cantidad) pl.copos.push(nuevo(pl, false));
@@ -3510,12 +3571,29 @@
       antes = t;
       const brisa = Math.sin(t / 9000) * 9 + Math.sin(t / 3700) * 4;   // px/s, va y viene despacio
       ctx.clearRect(0, 0, w, h);
+      // El dedo empuja los copos que tiene cerca: los aparta y se los lleva en la dirección en que se mueve.
+      // Los planos de adelante reaccionan más que los de atrás (así se nota la profundidad).
+      const empuja = t < dedoNieve.hasta;
+      const fvx = Math.max(-1600, Math.min(1600, dedoNieve.vx)), fvy = Math.max(-1600, Math.min(1600, dedoNieve.vy));
+      const RADIO = 120, freno = Math.exp(-2.4 * dt);
       for (const pl of PLANOS) {
         // En el molde nítido el círculo mide 14 de radio sobre 64; en el suave, el copo ocupa casi todo el molde.
         const escala = pl.molde === NITIDO ? 64 / 14 : 64 / 30;
         for (const c of pl.copos) {
-          c.y += c.v * dt;
-          c.x += brisa * pl.brisa * dt;
+          if (empuja) {
+            const ddx = c.x + Math.sin(c.fase) * c.amp - dedoNieve.x, ddy = c.y - dedoNieve.y;
+            const d2 = ddx * ddx + ddy * ddy;
+            if (d2 < RADIO * RADIO) {
+              const d = Math.sqrt(d2) || 1, f = (1 - d / RADIO) * pl.brisa;
+              c.vx += ((ddx / d) * 1100 + (fvx - c.vx) * 7) * f * dt;
+              c.vy += ((ddy / d) * 1100 + (fvy - c.vy) * 7) * f * dt;
+            }
+          }
+          c.vx *= freno;
+          c.vy *= freno;
+          c.y += (c.v + c.vy) * dt;
+          c.x += (brisa * pl.brisa + c.vx) * dt;
+          if (c.y < -60) { c.y = -60; c.vy = Math.max(0, c.vy); }
           c.fase += c.giro * dt;
           if (c.y > h + 20) Object.assign(c, nuevo(pl, true));
           if (c.x < -40) c.x += w + 80;
@@ -3525,12 +3603,205 @@
           ctx.drawImage(pl.molde, c.x + Math.sin(c.fase) * c.amp - d / 2, c.y - d / 2, d, d);
         }
       }
+      // Las ráfagas: salen disparadas, se frenan y luego los copos caen y los corazoncitos suben
+      const aire = Math.exp(-2.2 * dt);
+      for (let i = extras.length - 1; i >= 0; i--) {
+        const p = extras[i];
+        p.vida += dt;
+        if (p.vida >= p.dur) { extras.splice(i, 1); continue; }
+        p.vx *= aire;
+        p.vy = p.vy * aire + (p.corazon ? -45 : 80) * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.fase += 2.2 * dt;
+        ctx.globalAlpha = Math.min(1, (1 - p.vida / p.dur) * 2.5);
+        const crece = Math.min(1, p.vida / 0.15);
+        if (p.corazon) {
+          const s = p.r * 2 * crece;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(Math.sin(p.fase) * 0.3);
+          ctx.drawImage(p.molde, -s, -s, s * 2, s * 2);
+          ctx.restore();
+        } else {
+          const d = p.r * (64 / 14) * crece;
+          ctx.drawImage(NITIDO, p.x + Math.sin(p.fase) * 4 - d / 2, p.y - d / 2, d, d);
+        }
+      }
+      ctx.globalAlpha = 1;
       requestAnimationFrame(cuadro);
     }
 
     addEventListener("resize", medir);
     medir();
     requestAnimationFrame(cuadro);
+  }
+
+  /* ---------- Fondo que responde: luces que se tocan, nieve que sigue el dedo y el muñeco de nieve ---------- */
+
+  // Las luces de las esquinas: tocar cerca de la cuerda la mece desde la esquina y los bombillitos destellan
+  // en ola desde donde tocó; tocar justo un bombillito además lo cambia de color.
+  function destellar(foco, espera) {
+    const halo = foco.querySelector(".halo"), vidrio = foco.querySelector(".vidrio");
+    if (!halo.animate) return;
+    const color = COLORES_FOCO[+foco.dataset.c];
+    halo.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.9)", opacity: 1, offset: 0.35 }, { transform: "scale(1)", opacity: 1 }],
+      { duration: 700, delay: espera, easing: "ease-out" });
+    vidrio.animate([{ fill: color, opacity: 1 }, { fill: "#FFF8E6", opacity: 1, offset: 0.3 }, { fill: color, opacity: 1 }], { duration: 700, delay: espera });
+  }
+  function tocarLuces(x, y) {
+    const focos = [...document.querySelectorAll("#luces .foco")].map((f) => {
+      const r = f.querySelector(".vidrio").getBoundingClientRect();
+      return { f, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    let mejor = null, lejos = Infinity;
+    for (const p of focos) {
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < lejos) { lejos = d; mejor = p; }
+    }
+    if (!mejor || lejos > 64) return false;
+    const svg = mejor.f.closest("svg");
+    if (lejos < 26) {
+      const c = (+mejor.f.dataset.c + 1) % COLORES_FOCO.length;
+      mejor.f.dataset.c = c;
+      mejor.f.querySelector(".vidrio").setAttribute("fill", COLORES_FOCO[c]);
+      mejor.f.querySelector(".halo").setAttribute("fill", `url(#halo-luz-${c})`);
+    }
+    const cuerda = svg.querySelector(".cuerda");
+    if (cuerda.animate) {
+      cuerda.animate([0, 4.5, -3, 1.8, -0.9, 0.3, 0].map((g) => ({ transform: `rotate(${g}deg)`, easing: "ease-in-out" })), { duration: 2600 });
+    }
+    focos.filter((p) => p.f.closest("svg") === svg).forEach((p) => destellar(p.f, Math.hypot(p.x - x, p.y - y) * 2.6));
+    return true;
+  }
+
+  // Dónde está el dedo (o el ratón), para que la nieve lo esquive; arrastrando, además deja copitos
+  const ultimoRastro = { x: 0, y: 0 };
+  function seguirDedo(x, y, rastro) {
+    if (carta.open || (mesa && mesa.open)) return;
+    const t = performance.now();
+    if (t - dedoNieve.t < 150) {
+      const dt = Math.max(0.008, (t - dedoNieve.t) / 1000);
+      dedoNieve.vx = dedoNieve.vx * 0.5 + ((x - dedoNieve.x) / dt) * 0.5;
+      dedoNieve.vy = dedoNieve.vy * 0.5 + ((y - dedoNieve.y) / dt) * 0.5;
+    } else {
+      dedoNieve.vx = dedoNieve.vy = 0;
+    }
+    dedoNieve.x = x;
+    dedoNieve.y = y;
+    dedoNieve.t = t;
+    dedoNieve.hasta = t + 160;
+    if (rastro && Math.hypot(x - ultimoRastro.x, y - ultimoRastro.y) > 20) {
+      rastroNieve(x, y);
+      if (Math.random() < 0.5) rastroNieve(x, y);
+      ultimoRastro.x = x;
+      ultimoRastro.y = y;
+    }
+  }
+
+  function activarFondo() {
+    // Solo escucha (passive): ni el desplazamiento de la página ni los toques a las cajitas cambian en nada
+    addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") seguirDedo(e.clientX, e.clientY, (e.buttons & 1) === 1); }, { passive: true });
+    addEventListener("touchstart", (e) => {
+      const q = e.touches[0];
+      if (!q) return;
+      dedoNieve.t = 0;
+      ultimoRastro.x = q.clientX;
+      ultimoRastro.y = q.clientY;
+      seguirDedo(q.clientX, q.clientY, false);
+    }, { passive: true });
+    addEventListener("touchmove", (e) => { const q = e.touches[0]; if (q) seguirDedo(q.clientX, q.clientY, true); }, { passive: true });
+    // Un toque en el fondo: si fue en las luces, se mecen; si no, cae una ráfaga de copos con corazoncitos
+    document.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || !e.isPrimary) return;
+      const en = e.target && e.target.closest ? e.target : document.body;
+      if (en.closest("dialog, button, a, input, .cajon, .gato")) return;
+      if (tocarLuces(e.clientX, e.clientY)) return;
+      if (en.closest(".estuche, .aviso-prueba, .progreso")) return;
+      rafagaNieve(e.clientX, e.clientY, 14, 4);
+    });
+  }
+
+  // El muñeco de nieve, abajo a la izquierda (detrás del estuche, para no tapar nunca una cajita).
+  // Con tres toques se arma: la bola de abajo, la del medio con los brazos y la cabeza con bufanda y sombrero.
+  // Ya armado saluda de vez en cuando; si lo toca se ríe o se le cae el sombrero. Queda guardado.
+  const SVG_MUNECO =
+    '<svg class="muneco-dibujo" viewBox="0 0 120 170" aria-hidden="true">' +
+    '<defs><radialGradient id="muneco-nieve" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".65" stop-color="#FCF5F8"/><stop offset="1" stop-color="#EAD0DC"/></radialGradient></defs>' +
+    '<ellipse cx="60" cy="161" rx="52" ry="6.5" fill="#E2BCCB" opacity=".5"/>' +
+    '<path class="m-monton" d="M10 161C16 146 36 139 60 140 84 139 104 146 110 161Z" fill="url(#muneco-nieve)" stroke="#E3C3D1" stroke-width="1.5"/>' +
+    '<g class="m-base"><circle cx="60" cy="129" r="31" fill="url(#muneco-nieve)" stroke="#E3C3D1" stroke-width="1.5"/></g>' +
+    '<g class="m-medio">' +
+    '<g class="m-brazo m-brazo-izq"><path d="M40 84L15 70M23 75 19 64M23 75 11 77"/></g>' +
+    '<g class="m-brazo m-brazo-der"><path d="M80 84L104 67M95 73 97 61M95 73 108 75"/></g>' +
+    '<circle cx="60" cy="86" r="22" fill="url(#muneco-nieve)" stroke="#E3C3D1" stroke-width="1.5"/>' +
+    '<circle cx="60" cy="80" r="2.4" fill="#3B2A35"/><circle cx="60" cy="89" r="2.4" fill="#3B2A35"/><circle cx="60" cy="98" r="2.4" fill="#3B2A35"/></g>' +
+    '<g class="m-cabeza">' +
+    '<circle cx="60" cy="50" r="17" fill="url(#muneco-nieve)" stroke="#E3C3D1" stroke-width="1.5"/>' +
+    '<circle cx="50" cy="55" r="3.2" fill="#F7A8C0" opacity=".75"/><circle cx="70" cy="55" r="3.2" fill="#F7A8C0" opacity=".75"/>' +
+    '<g class="m-ojos"><circle cx="54" cy="46" r="2.3" fill="#2B1F28"/><circle cx="66" cy="46" r="2.3" fill="#2B1F28"/></g>' +
+    '<path class="m-ojos-risa" d="M51 47q3-4 6 0M63 47q3-4 6 0" fill="none" stroke="#2B1F28" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<path d="M60 50 76 53.5 60 55.5Z" fill="#F08A3C" stroke="#D2691E" stroke-width=".8" stroke-linejoin="round"/>' +
+    '<path class="m-boca" d="M54 59q6 5 12 0" fill="none" stroke="#2B1F28" stroke-width="1.6" stroke-linecap="round"/></g>' +
+    '<g class="m-bufanda">' +
+    '<g class="m-cola"><path d="M67 69 74 89 67.5 90.5 62 71Z" fill="#B8336A"/><path d="M68 90.2 69 94M71 89.6 72.4 93.4" stroke="#B8336A" stroke-width="1.6" stroke-linecap="round"/></g>' +
+    '<path d="M43 63.5Q60 72 77 63.5V70Q60 78.5 43 70Z" fill="#C93D78"/>' +
+    '<path d="M50 66.8V73.4M57 68.3V75M64 68.3V75M71 66.6V73.2" stroke="#F6B3C8" stroke-width="2"/></g>' +
+    '<g class="m-sombrero">' +
+    '<rect x="43" y="30" width="34" height="4.5" rx="2.2" fill="#3B2A3A"/>' +
+    '<rect x="48.5" y="11" width="23" height="21" rx="2.5" fill="#3B2A3A"/>' +
+    '<rect x="48.5" y="25.5" width="23" height="4" fill="#B8336A"/>' +
+    '<ellipse cx="72" cy="24" rx="3.4" ry="1.7" fill="#4CA36A" transform="rotate(-30 72 24)"/><ellipse cx="68" cy="23.5" rx="3.4" ry="1.7" fill="#4CA36A" transform="rotate(25 68 23.5)"/>' +
+    '<circle cx="70" cy="26.5" r="1.7" fill="#D62839"/><circle cx="72.6" cy="27" r="1.5" fill="#D62839"/></g>' +
+    "</svg>";
+
+  function armarMuneco() {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "muneco";
+    b.setAttribute("aria-label", "Muñeco de nieve: tócalo");
+    b.innerHTML = SVG_MUNECO + '<span class="muneco-pista" aria-hidden="true">toca la nieve</span><span class="muneco-globo" aria-hidden="true"></span>';
+    document.body.insertBefore(b, document.querySelector(".escena"));
+    const pista = b.querySelector(".muneco-pista"), globo = b.querySelector(".muneco-globo");
+    const PISTAS = ["toca la nieve", "¡otra vez!", "¡una más!"];
+    let paso = 0, reacciones = 0, ocupado = false;
+    const soplo = (alto, copos, corazones) => {
+      const r = b.getBoundingClientRect();
+      rafagaNieve(r.left + r.width / 2, r.top + r.height * alto, copos, corazones);
+    };
+    const reiniciarClase = (el, clase) => { el.classList.remove(clase); void el.offsetWidth; el.classList.add(clase); };
+    const saludar = () => reiniciarClase(b, "saluda");
+    function subir(callado) {
+      paso++;
+      b.classList.add("p" + paso);
+      pista.textContent = PISTAS[paso] || "";
+      if (paso === 3) {
+        pista.hidden = true;
+        setTimeout(saludar, 1300);
+      }
+      if (!callado) soplo([0, 0.8, 0.55, 0.3][paso], paso === 3 ? 16 : 12, paso === 3 ? 8 : 0);
+    }
+    b.addEventListener("click", () => {
+      if (paso < 3) {
+        subir(false);
+        if (paso === 3) guardarJugado("muneco", { hecho: true });
+        return;
+      }
+      if (ocupado) return;
+      ocupado = true;
+      const cual = reacciones++ % 2 ? "sin-sombrero" : "rie";
+      b.classList.add(cual);
+      globo.textContent = cual === "rie" ? "¡jijiji!" : "¡ups!";
+      reiniciarClase(globo, "ve");
+      soplo(0.35, 6, 3);
+      setTimeout(() => { b.classList.remove(cual); ocupado = false; }, cual === "rie" ? 1300 : 2500);
+    });
+    setInterval(() => { if (paso === 3 && !ocupado && !document.hidden) saludar(); }, 9000);
+    // Si ya lo había armado, se arma solito al entrar
+    if (jugados.muneco && jugados.muneco.hecho) {
+      pista.hidden = true;
+      [700, 1100, 1500].forEach((ms) => setTimeout(() => subir(true), ms));
+    }
   }
 
   /* ---------- Chispitas al abrir ---------- */
@@ -3669,6 +3940,8 @@
   actualizar();
   dibujarLuces();
   nevar();
+  armarMuneco();
+  activarFondo();
   musicaAlEntrar();
 
   // Si la página queda abierta después de medianoche, se desbloquea la nueva.
