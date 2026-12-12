@@ -54,6 +54,137 @@
     cielo.append(c);
   }
 
+  /* --- Al tocar o arrastrar el dedo por el fondo salen corazones, luces y muñecos de galleta.
+         Cada 15 segundos pasa volando el reno de la nariz roja, sin tocar nada. --- */
+
+  const fondo = document.createElement("div");
+  fondo.className = "cerradura-fondo";
+  fondo.setAttribute("aria-hidden", "true");
+  capa.prepend(fondo);
+  const adornos = document.createElement("div");
+  adornos.className = "cerradura-adornos";
+  adornos.setAttribute("aria-hidden", "true");
+  capa.append(adornos);
+
+  const SVG_CORAZON = '<svg viewBox="0 0 24 24"><path d="M12 21C5.5 16.3 2 12.6 2 8.5 2 5.4 4.4 3 7.4 3c1.9 0 3.6 1 4.6 2.6C13 4 14.7 3 16.6 3 19.6 3 22 5.4 22 8.5c0 4.1-3.5 7.8-10 12.5Z"/></svg>';
+  const SVG_LUZ = (color) => '<svg viewBox="0 0 20 30"><path d="M10 6.5C3.4 9.6 3.2 19.6 10 28.5 16.8 19.6 16.6 9.6 10 6.5Z" fill="' + color + '"/>' +
+    '<ellipse cx="7.6" cy="15" rx="1.5" ry="4" fill="#fff" opacity=".55"/><rect x="6" y=".8" width="8" height="7" rx="1.6" fill="#D4AF5F" stroke="#8E7436"/></svg>';
+  const SVG_GALLETA = '<svg viewBox="0 0 40 44">' +
+    '<path d="M20 2.5a7.5 7.5 0 0 1 7.5 7.5c0 2.6-1.3 4.6-3.2 5.9h7.2a3.4 3.4 0 0 1 0 6.8h-5v4.1l5.4 10.4a3.4 3.4 0 0 1-6 3.2L20 31.6l-5.9 8.8a3.4 3.4 0 0 1-6-3.2l5.4-10.4v-4.1h-5a3.4 3.4 0 0 1 0-6.8h7.2c-1.9-1.3-3.2-3.3-3.2-5.9A7.5 7.5 0 0 1 20 2.5Z" fill="#C47A3C" stroke="#8C4A1F" stroke-width="1.5" stroke-linejoin="round"/>' +
+    '<g fill="none" stroke="#FFF8EE" stroke-width="1.3" stroke-linecap="round"><path d="M29.4 17q1.3 1.2 0 2.4t0 2.4M10.6 17q-1.3 1.2 0 2.4t0 2.4M9.8 36.6q2 1.5 4.2.3M26 36.9q2.2 1.2 4.2-.3M16.8 12.3q3.2 2.6 6.4 0"/></g>' +
+    '<circle cx="17.2" cy="8.8" r="1.2" fill="#3A2213"/><circle cx="22.8" cy="8.8" r="1.2" fill="#3A2213"/>' +
+    '<circle cx="20" cy="20" r="1.7" fill="#E8577F"/><circle cx="20" cy="24.6" r="1.7" fill="#4CB86B"/></svg>';
+  const COLORES_CORAZON = ["#E8577F", "#FF6B9A", "#B8336A", "#FF8FB1", "#E0263F"];
+  const COLORES_LUZ = ["#FF5A5A", "#FFC23D", "#FF8A3D", "#FF7AB8", "#62D48A"];
+  const azar = (a, b) => a + Math.random() * (b - a);
+  const uno = (lista) => lista[Math.floor(Math.random() * lista.length)];
+
+  // Un adorno que sale de (x, y), vuela un poco y se desvanece
+  function adorno(tipo, x, y, lejos) {
+    if (adornos.childElementCount > 90) return;
+    const el = document.createElement("span");
+    el.className = "adorno adorno-" + tipo;
+    if (tipo === "corazon") { el.innerHTML = SVG_CORAZON; el.style.color = uno(COLORES_CORAZON); el.style.width = azar(20, 34) + "px"; }
+    else if (tipo === "luz") { const c = uno(COLORES_LUZ); el.innerHTML = SVG_LUZ(c); el.style.setProperty("--brillo", c); el.style.width = azar(18, 26) + "px"; }
+    else if (tipo === "galleta") { el.innerHTML = SVG_GALLETA; el.style.width = azar(40, 52) + "px"; }
+    else { el.textContent = "✦"; el.style.color = uno(["#F6C453", "#FFE08A", "#FFFFFF"]); el.style.fontSize = azar(9, 15) + "px"; }
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    adornos.append(el);
+    if (!el.animate) { setTimeout(() => el.remove(), 900); return; }
+    const ang = azar(0, Math.PI * 2), d = lejos * azar(0.5, 1);
+    const dx = Math.cos(ang) * d, dy = Math.sin(ang) * d;
+    const giro = tipo === "luz" ? azar(-260, 260) : tipo === "galleta" ? azar(-25, 25) : azar(-35, 35);
+    const caida = tipo === "corazon" ? -azar(50, 110) : tipo === "estrella" ? azar(10, 40) : azar(60, 130);
+    const salto = tipo === "galleta" ? 45 : 0;   // el muñeco de galleta brinca antes de caer
+    const en = (f, c, extra) => `translate(calc(-50% + ${dx * f}px), calc(-50% + ${dy * f + c}px)) ${extra}`;
+    // Sale disparado, flota bien visible casi todo el camino y solo al final se desvanece
+    el.animate([
+      { transform: en(0, 0, "scale(0) rotate(0deg)"), opacity: 1, easing: "cubic-bezier(0.2, 0.8, 0.4, 1)" },
+      { transform: en(0.55, -salto, `scale(1) rotate(${giro * 0.4}deg)`), opacity: 1, offset: 0.25, easing: "ease-in-out" },
+      { transform: en(0.85, caida * 0.6, `scale(0.95) rotate(${giro * 0.8}deg)`), opacity: 1, offset: 0.72, easing: "ease-in" },
+      { transform: en(1, caida, `scale(0.85) rotate(${giro}deg)`), opacity: 0 }
+    ], { duration: tipo === "galleta" ? azar(1600, 2100) : azar(1200, 1800), fill: "forwards" })
+      .onfinish = () => el.remove();
+  }
+  function estallido(x, y) {
+    for (let k = 0; k < 6; k++) adorno("corazon", x, y, 120);
+    for (let k = 0; k < 4; k++) adorno("luz", x, y, 110);
+    adorno("galleta", x, y, 70);
+  }
+  function rastro(x, y) {
+    const r = Math.random();
+    adorno(r < 0.5 ? "corazon" : r < 0.88 ? "luz" : "galleta", x, y, 40);
+  }
+
+  let dedo = null, ultimo = null;
+  fondo.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") {
+      if (e.button !== 0) return;
+      e.preventDefault();   // que arrastrar con el ratón no seleccione texto
+    }
+    dedo = e.pointerId;
+    ultimo = { x: e.clientX, y: e.clientY };
+    try { fondo.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
+    estallido(e.clientX, e.clientY);
+  });
+  fondo.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== dedo) return;
+    if (Math.hypot(e.clientX - ultimo.x, e.clientY - ultimo.y) < 22) return;
+    ultimo = { x: e.clientX, y: e.clientY };
+    rastro(e.clientX, e.clientY);
+  });
+  const soltar = (e) => { if (e.pointerId === dedo) dedo = null; };
+  fondo.addEventListener("pointerup", soltar);
+  fondo.addEventListener("pointercancel", soltar);
+
+  // El reno: cruza la parte de arriba de la pantalla, una vez hacia cada lado, dejando polvito de estrellas
+  const reno = document.createElement("div");
+  reno.className = "reno";
+  reno.innerHTML = '<div class="reno-giro"><svg class="reno-cuerpo" viewBox="0 0 170 120">' +
+    '<defs><radialGradient id="reno-halo"><stop offset="0" stop-color="#FF4040" stop-opacity=".85"/><stop offset=".45" stop-color="#FF4040" stop-opacity=".35"/><stop offset="1" stop-color="#FF4040" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="reno-nariz" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#FF8A80"/><stop offset=".5" stop-color="#E5232B"/><stop offset="1" stop-color="#A3121A"/></radialGradient></defs>' +
+    '<g class="pata pata-a1" style="transform-origin:52px 76px"><path d="M52 76L44 94 36 100"/><circle cx="36" cy="100" r="3.6" fill="#3E2618"/></g>' +
+    '<g class="pata pata-d1" style="transform-origin:96px 78px"><path d="M96 78L108 92 118 94"/><circle cx="118" cy="94" r="3.6" fill="#3E2618"/></g>' +
+    '<ellipse cx="30" cy="60" rx="8" ry="5" fill="#F3E2CC" transform="rotate(-25 30 60)"/>' +
+    '<ellipse cx="68" cy="66" rx="40" ry="19" fill="#A5683F"/><ellipse cx="70" cy="74" rx="28" ry="9" fill="#D9A877"/>' +
+    '<path d="M90 58C98 46 106 38 114 32L126 42C116 50 110 60 106 70Z" fill="#A5683F"/>' +
+    '<g class="pata pata-a2" style="transform-origin:60px 78px"><path d="M60 78L54 96 46 104"/><circle cx="46" cy="104" r="3.6" fill="#3E2618"/></g>' +
+    '<g class="pata pata-d2" style="transform-origin:102px 74px"><path d="M102 74L116 86 126 86"/><circle cx="126" cy="86" r="3.6" fill="#3E2618"/></g>' +
+    '<path d="M94 54C100 62 110 60 116 52" fill="none" stroke="#C8102E" stroke-width="5" stroke-linecap="round"/>' +
+    '<circle cx="104" cy="62" r="4.5" fill="#F2C14E" stroke="#B8862F" stroke-width="1.2"/>' +
+    '<path d="M114 26C110 14 106 9 99 5M108 15C104 15 100 13 97 11M122 25C124 13 130 8 137 4M127 14C131 14 134 12 136 10" fill="none" stroke="#6B4226" stroke-width="3.6" stroke-linecap="round"/>' +
+    '<ellipse cx="110" cy="30" rx="8" ry="3.8" fill="#8A5433" transform="rotate(-28 110 30)"/>' +
+    '<ellipse cx="124" cy="36" rx="15" ry="11.5" fill="#A5683F" transform="rotate(-12 124 36)"/>' +
+    '<ellipse cx="138" cy="41" rx="10" ry="7.5" fill="#B97D4E"/>' +
+    '<circle cx="125" cy="32" r="2.6" fill="#2B1A12"/><circle cx="125.9" cy="31.2" r=".9" fill="#fff"/>' +
+    '<path d="M135 46q3 2 6 0" fill="none" stroke="#5A3420" stroke-width="1.4" stroke-linecap="round"/>' +
+    '<circle class="reno-halo" cx="147" cy="40" r="16" fill="url(#reno-halo)"/>' +
+    '<circle cx="147" cy="40" r="6.5" fill="url(#reno-nariz)"/><circle cx="145" cy="38" r="1.8" fill="#fff" opacity=".8"/>' +
+    '</svg></div>';
+  let vuelos = 0, renoVolando = false;
+  function pasaElReno() {
+    if (document.hidden || renoVolando || !capa.isConnected || !reno.animate) return;
+    renoVolando = true;
+    const derecha = vuelos++ % 2 === 0;
+    reno.classList.toggle("al-reves", !derecha);
+    reno.style.top = Math.round(innerHeight * azar(0.03, 0.16)) + "px";
+    adornos.append(reno);
+    const w = reno.offsetWidth;
+    const desde = derecha ? -w - 30 : innerWidth + 30, hasta = derecha ? innerWidth + 30 : -w - 30;
+    const vuelo = reno.animate([{ transform: `translateX(${desde}px)` }, { transform: `translateX(${hasta}px)` }],
+      { duration: Math.min(9000, Math.max(5500, innerWidth * 5)), easing: "linear" });
+    const polvo = setInterval(() => {
+      const r = reno.getBoundingClientRect();
+      adorno("estrella", derecha ? r.left + r.width * 0.2 : r.right - r.width * 0.2, r.top + r.height * 0.55 + azar(-8, 8), 18);
+    }, 90);
+    vuelo.onfinish = vuelo.oncancel = () => { clearInterval(polvo); reno.remove(); renoVolando = false; };
+  }
+  // La primera vez a los 4 segundos y de ahí cada 15
+  let relojReno = 0;
+  const primerReno = setTimeout(() => { pasaElReno(); relojReno = setInterval(pasaElReno, 15000); }, 4000);
+  function quitarAdornos() { clearTimeout(primerReno); clearInterval(relojReno); }
+
   const cifrado = fetch("cerrado/contenido.bin", { cache: "no-cache" }).then((r) => {
     if (!r.ok) throw new Error("sin contenido");
     return r.arrayBuffer();
@@ -111,6 +242,7 @@
   // Ya abierto: arranca el calendario y la cerradura se va
   function entrar(calendario, rapido) {
     window.CALENDARIO = calendario;
+    quitarAdornos();
     capa.classList.add("abierta");
     const s = document.createElement("script");
     s.src = "app.js";
