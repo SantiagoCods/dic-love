@@ -334,11 +334,12 @@
 
   /* --- Cuenta regresiva: antes del 12 de diciembre a medianoche todavía no se puede entrar --- */
   // La hora está en data-abre (index.html), en hora de Colombia, igual que las cajitas.
-  // ?prueba se la salta. ?cuenta=15 la muestra con 15 segundos, para ver cómo termina.
+  // Solo en localhost: ?prueba se la salta. ?cuenta=15 la muestra con 15 segundos, para ver cómo termina.
 
   const ZONA = "America/Bogota";
   const horaReal = Date.parse(capa.dataset.abre || "");
-  const segundosPrueba = parseInt(params.get("cuenta"), 10);
+  const enCasa = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const segundosPrueba = enCasa ? parseInt(params.get("cuenta"), 10) : NaN;
   const abre = segundosPrueba > 0 ? Date.now() + segundosPrueba * 1000 : horaReal;
 
   function cuandoAbre() {
@@ -431,6 +432,6 @@
     }
   }
 
-  if (abre > Date.now() && (segundosPrueba > 0 || !params.has("prueba"))) contar();
+  if (abre > Date.now() && (segundosPrueba > 0 || !(enCasa && params.has("prueba")))) contar();
   else arrancar();
 })();

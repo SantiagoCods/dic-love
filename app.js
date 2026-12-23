@@ -61,8 +61,8 @@
     return;
   }
 
-  // ?prueba deja abrir todas sin guardar nada. ?prueba&fecha=2026-12-15 simula ese día.
-  const prueba = params.has("prueba");
+  // Solo en el computador (localhost): en la página publicada no hace nada. ?prueba deja abrir todas sin guardar nada. ?prueba&fecha=2026-12-15 simula ese día.
+  const prueba = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && params.has("prueba");
   const fechaSimulada = prueba && /^\d{4}-\d{2}-\d{2}$/.test(params.get("fecha") || "") ? params.get("fecha") : null;
   // La página se mueve siempre, aunque el celular o el computador pidan "menos movimiento" (así lo decidió quien la hizo).
 
