@@ -544,13 +544,20 @@
     }
     const conSonido = porDia.get(d);
     if (conSonido && conSonido.sonido) cargarSonidoDia(conSonido.sonido);   // listo para cuando salga la cartita
-    if (abiertos.has(d)) { ponerPista(d); abrirCarta(d); subirMusica(); return; }
+    // La caja con video (el 24): la carta de antes (campo "antes"), el video de su canción y después la cartita
+    const conVideo = !!(conSonido && conSonido.video && conSonido.musica);
+    const conAntes = conVideo && !!conSonido.antes;
+    if (abiertos.has(d)) {
+      if (conAntes) { ponerPista(null); abrirCarta(d, true); subirMusica(); return; }
+      if (conVideo) { prepararVideo(d); verVideo(d); return; }
+      ponerPista(d); abrirCarta(d); subirMusica(); return;
+    }
 
     abiertos.add(d);
     guardar();
     // Primero se quita el moñito y se abre la caja; después aparece la cartita y entra la canción.
     ocupado = true;
-    ponerPista(d);
+    if (conAntes) ponerPista(null); else if (conVideo) prepararVideo(d); else ponerPista(d);
     sonarApertura(() => {
       b.classList.add("desamarrando");
       // Las chispitas salen cuando la tapa se despega (59 % de la animación).
@@ -562,7 +569,8 @@
       }, DURACION);
       setTimeout(() => {
         ocupado = false;
-        abrirCarta(d);
+        if (conVideo && !conAntes) { verVideo(d); return; }
+        abrirCarta(d, conAntes);
         subirMusica();
       }, DURACION + 150);
     });
@@ -618,8 +626,12 @@
 
   let diaCarta = null;   // el día de la cartita que está abierta
 
-  function abrirCarta(d) {
-    const dia = porDia.get(d);
+  let antesDe = null;    // el día cuya carta de antes está abierta: al cerrarla empieza su video
+
+  // antes: muestra la carta que va antes del video (campo "antes") en vez de la del día
+  function abrirCarta(d, antes = false) {
+    const dia = antes ? { boton: "Ver el video", ...porDia.get(d).antes } : porDia.get(d);
+    antesDe = antes ? d : null;
     carta.style.setProperty("--c", cajones.get(d).style.getPropertyValue("--fondo"));
     $("carta-fecha").textContent = mayuscula(fechaLarga(d));
     $("carta-titulo").textContent = dia.titulo || `Día ${d}`;
@@ -659,6 +671,7 @@
       return fig;
     }));
     $("carta-oir").hidden = !dia.sonido;
+    $("carta-video").hidden = !(dia.video && dia.musica);
     diaCarta = d;
 
     armarRecuerdos(d);
@@ -688,6 +701,7 @@
   // El botón de la cartita (campo "boton"): si hay una foto esperando la revela;
   // si no, lanza chispitas grandes.
   $("carta-boton").addEventListener("click", (e) => {
+    if (antesDe !== null) { carta.close(); return; }
     if (!siguienteRecuerdo()) chispitas(e.currentTarget, true);
   });
 
@@ -3205,7 +3219,23 @@
   }
 
   $("carta-oir").addEventListener("click", () => { if (diaCarta !== null) sonarDia(diaCarta); });
-  carta.addEventListener("close", () => { pararSonidoDia(); esconderGato(); });
+  $("carta-video").addEventListener("click", () => {
+    const d = diaCarta;
+    if (d === null) return;
+    carta.close();
+    prepararVideo(d);   // en el mismo toque, para que el navegador deje sonar la canción
+    verVideo(d);
+  });
+  carta.addEventListener("close", () => {
+    pararSonidoDia();
+    esconderGato();
+    // La carta de antes: se cierre con el botón o con la ×, sigue el video
+    if (antesDe === null) return;
+    const d = antesDe;
+    antesDe = null;
+    prepararVideo(d);
+    verVideo(d);
+  });
 
   $("cerrar").addEventListener("click", () => {
     carta.close();
@@ -3224,6 +3254,8 @@
   let pausadaAMano = localStorage.getItem(CLAVE_MUSICA) === "pausada";
   let musicaFallo = false;
   let pista = null;             // la canción puesta: { src, volumen }
+  let enVideo = false;          // mientras está el video de la canción (el 24) la música es suya
+  let pistaVideo = null;
   let gananciaMusica = null;    // nodo de Web Audio con el volumen de la música
   // El volumen de Web Audio se lleva aquí: el navegador puede reportar el valor viejo justo después de un cambio.
   let rampa = { desde: 0, hasta: 0, t0: 0, t1: 0 };
@@ -3306,10 +3338,96 @@
 
   // Cuando aparece la cartita: la canción sube hasta su volumen.
   function subirMusica() {
-    if (!pista || pausadaAMano) return;
+    if (enVideo || !pista || pausadaAMano) return;
     if (sonidoDia) return;   // sube cuando termine el sonido de la cartita
     if (audio.paused) { arrancar(() => fundirMusica(pista.volumen, 1.2)); return; }
     fundirMusica(pista.volumen, 1.2);
+  }
+
+  /* ---------- Video de la canción (campo "video", el 24) ---------- */
+
+  // Al abrir la caja sale el video de la canción del día (dia.musica) con la letra animada y las fotos de
+  // dia.video.fotos (cancion.js); se espera 1,5 s y arrancan juntos. Cuando termina aparece la cartita.
+  const cargaVideo = DIAS.some((x) => x.video && x.musica) ? new Promise((ok) => {
+    const s = document.createElement("script");
+    s.src = "cancion.js?" + (document.querySelector('script[src^="cerradura.js"]').getAttribute("src").split("?")[1] || "");   // la misma versión de index.html
+    s.onload = ok;
+    s.onerror = ok;
+    document.body.append(s);
+  }) : Promise.resolve();
+
+  // Con el toque: deja la canción del video sonando en silencio (así después el navegador la deja sonar).
+  // Suena aunque hayan pausado la música, porque el video es con su canción.
+  function prepararVideo(d) {
+    const dia = porDia.get(d);
+    enVideo = true;
+    pararSonidoDia(false);
+    activarAudio();
+    pistaVideo = { src: dia.musica, volumen: volumenValido(dia.volumen, VOLUMEN_DIA) };
+    pista = pistaVideo;
+    fundirMusica(0, 0);
+    audio.loop = false;
+    if (audio.getAttribute("src") !== pistaVideo.src) audio.src = pistaVideo.src;
+    arrancar();
+  }
+
+  // La llama el video cuando ya pasó la espera: la canción vuelve al principio y sube de una.
+  function empezarCancion(desde) {
+    if (!pistaVideo) return Promise.resolve(false);
+    activarAudio();
+    audio.loop = false;
+    if (audio.getAttribute("src") !== pistaVideo.src) audio.src = pistaVideo.src;
+    // Para saltar a un segundo hace falta que el audio ya sepa cuánto dura
+    const cargado = audio.readyState >= 1 || !desde ? Promise.resolve() : new Promise((ok) => {
+      audio.addEventListener("loadedmetadata", ok, { once: true });
+      setTimeout(ok, 4000);
+    });
+    return cargado.then(() => {
+      try { audio.currentTime = desde || 0; } catch (e) { /* no se pudo: arranca del principio */ }
+      fundirMusica(pistaVideo ? pistaVideo.volumen : 0, 0.05);
+      return Promise.resolve(audio.play()).then(() => true, () => false);
+    });
+  }
+
+  function verVideo(d) {
+    const dia = porDia.get(d);
+    ocupado = true;
+    cargaVideo.then(() => {
+      const terminar = (como) => {
+        ocupado = false;
+        terminarVideo(d, como);
+      };
+      if (!window.VideoCancion) { terminar("sin video"); return; }
+      const v = typeof dia.video === "object" ? dia.video : {};
+      window.VideoCancion.abrir({
+        audio,
+        fotos: [].concat(v.fotos || []),
+        espera: 1.5,
+        // ?prueba&dia=24&video=60 empieza en el segundo 60
+        desde: prueba ? Number(params.get("video")) || 0 : 0,
+        latencia: () => (gananciaMusica && ctx && ctx.outputLatency) || 0,
+        empezar: empezarCancion,
+        alTerminar: terminar,
+      });
+    });
+  }
+
+  // Al terminar (o al saltarlo con la ×): vuelve la música de fondo bajita y aparece la cartita.
+  function terminarVideo(d, como) {
+    enVideo = false;
+    pistaVideo = null;
+    audio.loop = true;
+    const fondo = pistaDe(null);
+    const seguir = () => {
+      if (enVideo) return;   // ya lo pidieron otra vez
+      pista = fondo;
+      if (!fondo || pausadaAMano) { audio.pause(); return; }
+      fundirMusica(0, 0);
+      if (audio.getAttribute("src") !== fondo.src) audio.src = fondo.src;
+      arrancar(() => fundirMusica(fondo.volumen, 2.5));
+    };
+    if (como === "saltar" && !audio.paused) { fundirMusica(0, 0.4); setTimeout(seguir, 450); } else seguir();
+    abrirCarta(d);
   }
 
   // Desde el botón o al reintentar después de un toque.
@@ -3336,7 +3454,7 @@
   // Si el navegador no la dejó sonar, arranca con el primer toque o tecla en cualquier parte.
   // Las cajitas y el botón de música ya ponen su propia música, por eso no se tocan aquí.
   function alPrimerToque(e) {
-    if (!musicaFallo) return;
+    if (!musicaFallo || enVideo) return;
     if (e.target && e.target.closest && e.target.closest(".cajon, #boton-musica")) return;
     reproducir();
   }
@@ -3567,6 +3685,8 @@
 
     let antes = performance.now();
     function cuadro(t) {
+      // con el video de la canción encima no se ve: descansa para dejarle el equipo al video
+      if (document.documentElement.classList.contains("vc-tapa")) { antes = t; requestAnimationFrame(cuadro); return; }
       const dt = Math.min(0.05, (t - antes) / 1000);
       antes = t;
       const brisa = Math.sin(t / 9000) * 9 + Math.sin(t / 3700) * 4;   // px/s, va y viene despacio
@@ -3948,11 +4068,14 @@
   setInterval(actualizar, 60 * 1000);
 
   // ?prueba&dia=15 abre directamente la cartita de ese día (para revisar cómo se ve).
+  // Si el día tiene video (el 24) sale su carta de antes y el video; ?prueba&dia=24&video=60 lo empieza en el segundo 60.
   const diaDirecto = Number(params.get("dia"));
   if (prueba && cajones.has(diaDirecto)) {
     abiertos.add(diaDirecto);
     cajones.get(diaDirecto).classList.add("abierto");
     actualizar();
-    abrirCarta(diaDirecto);
+    const dd = porDia.get(diaDirecto);
+    if (dd.video && dd.musica && dd.antes && !params.has("video")) abrirCarta(diaDirecto, true);
+    else if (dd.video && dd.musica) { prepararVideo(diaDirecto); verVideo(diaDirecto); } else abrirCarta(diaDirecto);
   }
 })();

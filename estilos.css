@@ -1635,6 +1635,7 @@ button.recuerdo-marco:focus-visible { outline: 2px solid var(--tinta); outline-o
 .hoja:is(.con-candado, .con-sobre) #carta-foto,
 .hoja:is(.con-candado, .con-sobre) #carta-galeria,
 .hoja:is(.con-candado, .con-sobre) #carta-oir,
+.hoja:is(.con-candado, .con-sobre) #carta-video,
 .hoja:is(.con-candado, .con-sobre) #carta-enlace,
 .hoja:is(.con-candado, .con-sobre) #carta-boton,
 .hoja:is(.con-candado, .con-sobre) #carta-recuerdos,

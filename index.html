@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Gochi+Hand&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="estilos.css?v=16">
 </head>
 <body>
   <!-- Cerradura: pide la contraseña antes de mostrar nada (cerradura.js). Lo de adentro está cifrado en cerrado/ -->
@@ -112,6 +112,11 @@
       <button class="rc-otra boton-oir" id="carta-oir" type="button" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2v5.6h3.8l5 4.2V5L7.8 9.2z" fill="currentColor" /><path d="M16 8.6a4.8 4.8 0 0 1 0 6.8M18.6 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
         Oír otra vez
+      </button>
+      <!-- Para volver a ver el video de la canción (campo "video") -->
+      <button class="rc-otra boton-oir" id="carta-video" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+        Ver otra vez
       </button>
       <div class="mensaje" id="carta-mensaje"></div>
       <!-- Vale: un cupón con talón. Lo llena app.js con el campo "vale" de contenido.js -->
@@ -246,7 +251,8 @@
 
   <audio id="audio" preload="none" loop></audio>
 
-  <!-- La cerradura descifra el contenido con la contraseña y después carga app.js -->
-  <script src="cerradura.js"></script>
+  <!-- La cerradura descifra el contenido con la contraseña y después carga app.js.
+       Al cambiar algún .js o el .css, subir el número de ?v= aquí y en estilos.css: así nadie se queda con lo viejo guardado -->
+  <script src="cerradura.js?v=16"></script>
 </body>
 </html>

@@ -245,7 +245,7 @@
     quitarAdornos();
     capa.classList.add("abierta");
     const s = document.createElement("script");
-    s.src = "app.js";
+    s.src = "app.js?" + (document.querySelector('script[src^="cerradura.js"]').getAttribute("src").split("?")[1] || "");   // la misma versión de index.html
     const listo = new Promise((ok) => { s.onload = ok; s.onerror = ok; });
     document.body.append(s);
     Promise.all([listo, new Promise((ok) => setTimeout(ok, rapido ? 150 : 750))]).then(() => {

@@ -97,13 +97,16 @@ const faltan = [];
 (function recorrer(v) {
   if (typeof v === "string") {
     if (!ES_FOTO.test(v) || archivos[v]) return;
-    const ruta = join(RAIZ, v);
-    if (!existsSync(ruta)) { faltan.push(v); return; }
+    // Si no está con esa extensión, sirve la misma foto con otra (1.jpg, 1.jpeg, 1.png...)
+    const sinExt = v.slice(0, -extname(v).length);
+    const real = [v, ...Object.keys(TIPOS).map((e) => sinExt + e)].find((r) => existsSync(join(RAIZ, r)));
+    const ruta = real && join(RAIZ, real);
+    if (!real) { faltan.push(v); return; }
     const bytes = readFileSync(ruta);
     const id = createHmac("sha256", llave).update(bytes).digest("hex").slice(0, 24);
     const destino = join(CARPETA, id + ".bin");
     if (!existsSync(destino)) { writeFileSync(destino, cifrar(llave, bytes)); nuevas++; }
-    archivos[v] = { id, tipo: TIPOS[extname(v).toLowerCase()] };
+    archivos[v] = { id, tipo: TIPOS[extname(real).toLowerCase()] };
     usados.add(id + ".bin");
   } else if (Array.isArray(v)) {
     v.forEach(recorrer);
