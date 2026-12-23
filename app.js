@@ -632,6 +632,8 @@
   function abrirCarta(d, antes = false) {
     const dia = antes ? { boton: "Ver el video", ...porDia.get(d).antes } : porDia.get(d);
     antesDe = antes ? d : null;
+    // Mientras la lee, el video se va alistando (después de que la carta termine de entrar)
+    if (antes) setTimeout(() => cargaVideo.then(() => window.VideoCancion && window.VideoCancion.preparar()).catch(() => {}), 700);
     carta.style.setProperty("--c", cajones.get(d).style.getPropertyValue("--fondo"));
     $("carta-fecha").textContent = mayuscula(fechaLarga(d));
     $("carta-titulo").textContent = dia.titulo || `Día ${d}`;

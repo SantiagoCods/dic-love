@@ -100,6 +100,8 @@
 
   // Al recortar una foto se ve el centro a lo ancho y un poco arriba a lo alto. Aquí las que necesitan otra cosa
   // para no cortar caras: 0 = pegado a la izquierda / arriba, 1 = a la derecha / abajo.
+  // Segundos que se le quitan a una foto (por su número) para que se vaya antes
+  const MENOS = { 13: 1 };
   const ENFOQUE = { 5: { y: 0.8 }, 11: { x: 0.6 }, 19: { x: 0.85 } };
 
   /* ---------- Colores (los del calendario) ---------- */
@@ -429,7 +431,7 @@
     });
     fotos.forEach((f, i) => {
       const sig = fotos[i + 1];
-      f.fin = Math.min(f.t + 2.7, sig ? sig.t - 0.25 : 124.6);
+      f.fin = Math.min(f.t + 2.7, sig ? sig.t - 0.25 : 124.6) - (MENOS[f.n + 1] || 0);
     });
     MUNDO = { bloques, caja, fotos };
     return MUNDO;
@@ -441,7 +443,7 @@
     const s = document.createElement("style");
     s.id = "vc-estilos";
     s.textContent = `
-.vc{position:fixed;inset:0;z-index:200000;background:#FDF0F4;opacity:0;transition:opacity .6s ease;touch-action:none;
+.vc{position:fixed;inset:0;z-index:200000;background:#FDF0F4;opacity:0;transition:opacity .9s ease;touch-action:none;
   -webkit-user-select:none;user-select:none;overflow:hidden;color:#6B1F3F;-webkit-tap-highlight-color:transparent}
 .vc.visible{opacity:1}
 .vc-tapa body>:not(.vc),.vc-tapa body>:not(.vc) *{visibility:hidden!important;animation-play-state:paused!important}
@@ -488,9 +490,15 @@
     document.body.append(raiz);
     const desbordeAntes = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
-    requestAnimationFrame(() => raiz.classList.add("visible"));
-    // Cuando el video ya tapa todo, el calendario de atrás se esconde y descansa
-    const tapar = setTimeout(() => document.documentElement.classList.add("vc-tapa"), 700);
+    // Entra con un fundido, ya con el primer cuadro pintado (o al segundo, si las letras se demoran)
+    let tapar = 0;
+    function mostrar() {
+      if (cerrado || tapar) return;
+      // Cuando el video ya tapa todo, el calendario de atrás se esconde y descansa
+      tapar = setTimeout(() => document.documentElement.classList.add("vc-tapa"), 1050);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!cerrado) raiz.classList.add("visible"); }));
+    }
+    setTimeout(mostrar, 1000);
 
     let ctx = lienzo.getContext("2d", { alpha: false });
     const conFiltro = "filter" in ctx;
@@ -515,7 +523,7 @@
     let W = 0, H = 0, dpr = 1, apaisado = false, z0 = 1;
     let mundo = null, claves = [];
     let estado = "espera", cerrado = false, listo = false, raf = 0;
-    const inicio = performance.now();
+    let inicio = performance.now();
     let blurPuesto = 0, colorCerrar = "";
 
     /* --- lo ya dibujado se guarda ---
@@ -635,6 +643,9 @@
       soltarTodo();
       lienzo.width = Math.round(W * dpr);
       lienzo.height = Math.round(H * dpr);
+      // Un lienzo nuevo es negro: se pinta del color del fondo de una vez
+      ctx.fillStyle = paletaEn(Math.max(desde, tDibujo)).fondo;
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
       apaisado = W > H * 1.05;
       z0 = (apaisado ? Math.min(W * 0.5, H * 0.6) : Math.min(W * 0.86, H * 0.6)) / ANCHO;
       if (listo) armarCamara();
@@ -1301,7 +1312,10 @@
       mundo = construir();
       listo = true;
       armarCamara();
-      if (op.congelado) { render(desde); return; }
+      if (op.congelado) { render(desde); mostrar(); return; }
+      inicio = performance.now();   // la espera cuenta desde que ya se puede ver
+      render(desde - espera);
+      mostrar();
     });
     if (!op.congelado) raf = requestAnimationFrame(cuadro);
 
@@ -1312,5 +1326,8 @@
     };
   }
 
-  window.VideoCancion = { abrir, FIN, FOTOS: FOTOS.length };
+  // Adelanta lo lento (letras y bloques) mientras se lee la carta de antes, para que el video abra de una
+  const preparar = () => cargarFuentes().then(() => { construir(); });
+
+  window.VideoCancion = { abrir, preparar, FIN, FOTOS: FOTOS.length };
 })();
